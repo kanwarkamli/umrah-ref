@@ -49,12 +49,65 @@ function todayHtml(trip, now = new Date()) {
     (nx ? `<p class="note">Tomorrow: <b>${nx.title}</b>${nx.notes[0] ? ' · ' + nx.notes[0] : ''}</p>` : ''))
 }
 
+// Gates map (Leaflet, vendored): pins come from gates.js so they show offline; only the OSM background needs data
+function mapHtml() {
+  const G = window.GATES || { haram: [], nabawi: [] }
+  return `<details open data-text="map gates gate pintu door bab entrance location walk makkah madinah haram nabawi"><summary><span>Find a gate · Makkah / Madinah</span></summary><div class="body">
+    <div class="seg"><button type="button" data-m="haram" class="on">Makkah</button><button type="button" data-m="nabawi"${G.nabawi.length ? '' : ' disabled'}>Madinah</button><button type="button" id="locate">📍 Show me</button></div>
+    <div id="gmap" class="map"></div>
+    <p id="mapoff" class="note hidden">Map background needs data; gates and your location still work.</p>
+    <p id="mapmsg" class="note" role="status"></p>
+    <p class="note">Zoom in to see gate numbers. Tap a pin for the gate name and <b>Walk here</b> (Google Maps). <b style="color:var(--gold)">Gold pins</b>: Gates 1 and 91, the women's iktikaf spot tip (go to the lower level).${G.nabawi.length < 10 ? ` Madinah: OpenStreetMap has only ${G.nabawi.length} numbered door${G.nabawi.length === 1 ? '' : 's'} mapped so far; the door numbers are signed on every door.` : ''}</p>
+    <p class="note">Gate data from OpenStreetMap (${esc(G.haramDate || '')}${G.nabawiDate ? ', Madinah ' + esc(G.nabawiDate) : ''}); positions may be outdated. Follow the signs and the mutawwif.</p></div></details>`
+}
+
+function initMap() {
+  const G = window.GATES, el = $('gmap')
+  if (!el || !window.L || !G) return
+  const map = L.map(el)
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map)
+  const HI = { 1: 1, 91: 1 }, layers = {}
+  const pin = (k) => ([lat, lon, label, name, level]) => {
+    const hi = k === 'haram' && HI[label], num = /^\d+$/.test(label)
+    const title = num ? (k === 'nabawi' ? 'Door ' : 'Gate ') + label : name
+    return L.marker([lat, lon], { title, icon: L.divIcon({ className: 'gate' + (hi ? ' hi' : ''), html: esc(label), iconSize: null }) })
+      .bindPopup(`<b>${esc(title)}</b>${name && name !== title ? '<br>' + esc(name) : ''}${level !== '' ? `<br><span class="note">Level ${esc(level)}</span>` : ''}` +
+        (hi ? '<br>⭐ Women\'s iktikaf spot tip: enter here, go down to the lower level.' : '') +
+        `<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking" target="_blank" rel="noopener">Walk here</a>`)
+  }
+  const show = (k) => {
+    for (const x in layers) map.removeLayer(layers[x])
+    layers[k] ||= L.featureGroup(G[k].map(pin(k)))
+    map.fitBounds(layers[k].addTo(map).getBounds(), { padding: [12, 12] })
+    for (const b of document.querySelectorAll('.seg [data-m]')) b.classList.toggle('on', b.dataset.m === k)
+  }
+  document.querySelectorAll('.seg [data-m]').forEach((b) => b.addEventListener('click', () => show(b.dataset.m)))
+  show('haram')
+  const msg = (t) => { $('mapmsg').textContent = t }
+  let me
+  $('locate').addEventListener('click', () => {
+    if (!navigator.geolocation) return msg('Location is not available on this phone.')
+    msg('Finding you…')
+    navigator.geolocation.getCurrentPosition((p) => {
+      const ll = [p.coords.latitude, p.coords.longitude]
+      if (me) me.setLatLng(ll)
+      else me = L.circleMarker(ll, { radius: 9, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).bindPopup('You are here').addTo(map)
+      map.setView(ll, 18); msg('')
+    }, (e) => msg(e.code === 1 ? 'Location is switched off for this site. Allow it in Settings › Privacy › Location Services › Safari, then try again.' : 'Could not find your location. Try again in a minute, near a door or window.'),
+    { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 })
+  })
+  const far = () => el.classList.toggle('far', map.getZoom() < 17)  // overview: numbered pins would pile up, show dots
+  map.on('zoomend', far); far()
+  new ResizeObserver(() => map.invalidateSize()).observe(el)  // opened / hidden by search: re-measure
+}
+
 function render() {
   const C = window.CONTENT
   let h = (window.TRIP ? todayHtml(window.TRIP) : '') + '<nav class="quick">' + C.quick.map((q) => `<a href="#${q.href}"><span class="em">${q.em}</span><b>${esc(q.title)}</b><span>${esc(q.sub)}</span></a>`).join('') + '</nav>'
   for (const s of C.sections) {
     h += `<section id="${s.id}" class="sec"><h2>${esc(s.title)}</h2>`
     h += s.trip ? `<details open data-text="trip schedule itinerary"><summary><span>Schedule &amp; daily reminders</span></summary><div class="body">${tripHtml(s.trip)}${srcHtml(s.trip.src)}</div></details>` : ''
+    h += s.map ? mapHtml() : ''
     h += (s.items || []).map(itemHtml).join('') + '</section>'
   }
   h += '<p id="none" class="empty hidden">Nothing found. Try another word, or ask the mutawwif / ustazah.</p>'
@@ -80,8 +133,9 @@ function search() {
 }
 
 render()
+initMap()
 $('q').addEventListener('input', search)
-const net = () => $('off').classList.toggle('hidden', navigator.onLine)
+const net = () => { $('off').classList.toggle('hidden', navigator.onLine); $('mapoff')?.classList.toggle('hidden', navigator.onLine) }
 addEventListener('online', net); addEventListener('offline', net); net()
 // back to top: shows once she has scrolled about a screen down
 const toTop = () => $('top').classList.toggle('hidden', scrollY < innerHeight)

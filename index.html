@@ -9,6 +9,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <style>
   :root {
     --bg: #f6f3ec; --card: #fffdf8; --ink: #1f2a2a; --muted: #6b7470; --line: #e6e0d3;
@@ -67,6 +68,16 @@
   .empty { text-align: center; color: var(--muted); padding: 30px 0; }
   footer { max-width: 760px; margin: 0 auto; padding: 0 18px 40px; font-size: 13px; color: var(--muted); }
   .offline { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--brand); color: #fff; font-size: 13px; padding: 6px 12px; border-radius: 999px; opacity: .92; }
+  .seg { display: flex; gap: 6px; margin: 4px 0 8px; }
+  .seg button { font: inherit; font-size: 15px; font-weight: 600; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: #fff; color: var(--brand); }
+  .seg button.on { background: var(--brand); color: #fff; border-color: var(--brand); }
+  .seg button:disabled { opacity: .45; }
+  .seg #locate { margin-left: auto; }
+  .map { height: 60vh; min-height: 320px; border-radius: 12px; border: 1px solid var(--line); background: #e9e5dc; isolation: isolate; }  /* isolate: Leaflet's z-indexes stay under the sticky search bar */
+  .gate { margin: -13px 0 0 -13px; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px; background: var(--brand); color: #fff; border: 2px solid #fff; font: 700 12px/22px -apple-system, sans-serif; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.4); white-space: nowrap; }
+  .far .gate:not(.hi) { margin: -6px 0 0 -6px; min-width: 12px; height: 12px; padding: 0; font-size: 0; border-width: 1.5px; }
+  .gate.hi { background: var(--gold); z-index: 1000 !important; }
+  .leaflet-popup-content { font-size: 15px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -85,6 +96,8 @@
 <footer id="foot"></footer>
 <div id="off" class="offline hidden">Offline · still works</div>
 <button id="top" class="totop hidden" type="button" aria-label="Back to top">↑ Top</button>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="gates.js"></script>
 <script src="lock.js"></script>
 </body>
 </html>
