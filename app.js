@@ -87,4 +87,9 @@ addEventListener('online', net); addEventListener('offline', net); net()
 const toTop = () => $('top').classList.toggle('hidden', scrollY < innerHeight)
 addEventListener('scroll', toTop, { passive: true }); toTop()
 $('top').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }))
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})
+if ('serviceWorker' in navigator) {
+  // a new version took over (after an upload): reload once so it shows now, not on the next open (Khai 8 Dec: "No button")
+  const had = !!navigator.serviceWorker.controller
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !sessionStorage.reloaded) { sessionStorage.reloaded = 1; location.reload() } })
+  navigator.serviceWorker.register('sw.js').catch(() => {})
+}
