@@ -1,0 +1,3 @@
+MapLibre GL JS 5.24.1 (BSD-3-Clause, see LICENSE.txt)
+https://unpkg.com/maplibre-gl@5.24.1/dist/
+Last single-file UMD release line (v6 is ESM + separate worker).

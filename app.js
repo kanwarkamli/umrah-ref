@@ -53,32 +53,42 @@ function todayHtml(trip, now = new Date()) {
 function mapHtml() {
   const G = window.GATES || { haram: [], nabawi: [] }
   return `<details open data-text="map gates gate pintu door bab entrance location walk makkah madinah haram nabawi"><summary><span>Find a gate · Makkah / Madinah</span></summary><div class="body">
-    <div class="seg"><button type="button" data-m="haram" class="on">Makkah</button><button type="button" data-m="nabawi"${G.nabawi.length ? '' : ' disabled'}>Madinah</button><button type="button" id="locate">📍 Show me</button></div>
-    <div id="gmap" class="map"></div>
+    <div class="seg"><button type="button" data-m="haram" class="on">Makkah</button><button type="button" data-m="nabawi"${G.nabawi.length ? '' : ' disabled'}>Madinah</button><button type="button" id="to3d">3D</button><button type="button" id="locate">📍 Show me</button></div>
+    <div id="gmap" class="map"></div><div id="gmap3" class="map hidden"></div>
+    <p id="att3" class="note hidden">3D map: <a href="https://openfreemap.org" target="_blank" rel="noopener">© OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>
     <p id="mapoff" class="note hidden">Map background needs data; gates and your location still work.</p>
     <p id="mapmsg" class="note" role="status"></p>
     <p class="note">Zoom in to see gate numbers. Tap a pin for the gate name and <b>Walk here</b> (Google Maps). <b style="color:var(--gold)">Gold pins</b>: Gates 1 and 91, the women's iktikaf spot tip (go to the lower level).${G.nabawi.length < 10 ? ` Madinah: OpenStreetMap has only ${G.nabawi.length} numbered door${G.nabawi.length === 1 ? '' : 's'} mapped so far; the door numbers are signed on every door.` : ''}</p>
     <p class="note">Gate data from OpenStreetMap (${esc(G.haramDate || '')}${G.nabawiDate ? ', Madinah ' + esc(G.nabawiDate) : ''}); positions may be outdated. Follow the signs and the mutawwif.</p></div></details>`
 }
 
+// one gate's pin text, title and popup; shared by the flat and the 3D map
+function gateInfo(k, [lat, lon, label, name, level]) {
+  const hi = k === 'haram' && (label === '1' || label === '91'), num = /^\d+$/.test(label)
+  const title = num ? (k === 'nabawi' ? 'Door ' : 'Gate ') + label : name
+  return { lat, lon, label, hi, title, popup: `<b>${esc(title)}</b>${name && name !== title ? '<br>' + esc(name) : ''}${level !== '' ? `<br><span class="note">Level ${esc(level)}</span>` : ''}` +
+    (hi ? '<br>⭐ Women\'s iktikaf spot tip: enter here, go down to the lower level.' : '') +
+    `<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking" target="_blank" rel="noopener">Walk here</a>` }
+}
+const pinEl = (g) => Object.assign(document.createElement('div'), { className: 'gate' + (g.hi ? ' hi' : ''), textContent: g.label, title: g.title })
+
 function initMap() {
   const G = window.GATES, el = $('gmap')
   if (!el || !window.L || !G) return
   const map = L.map(el)
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map)
-  const HI = { 1: 1, 91: 1 }, layers = {}
-  const pin = (k) => ([lat, lon, label, name, level]) => {
-    const hi = k === 'haram' && HI[label], num = /^\d+$/.test(label)
-    const title = num ? (k === 'nabawi' ? 'Door ' : 'Gate ') + label : name
-    return L.marker([lat, lon], { title, icon: L.divIcon({ className: 'gate' + (hi ? ' hi' : ''), html: esc(label), iconSize: null }) })
-      .bindPopup(`<b>${esc(title)}</b>${name && name !== title ? '<br>' + esc(name) : ''}${level !== '' ? `<br><span class="note">Level ${esc(level)}</span>` : ''}` +
-        (hi ? '<br>⭐ Women\'s iktikaf spot tip: enter here, go down to the lower level.' : '') +
-        `<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking" target="_blank" rel="noopener">Walk here</a>`)
+  const layers = {}
+  let city = 'haram', m3 = null, me3 = null
+  const pin = (k) => (row) => {
+    const g = gateInfo(k, row)
+    return L.marker([g.lat, g.lon], { title: g.title, icon: L.divIcon({ className: 'gate' + (g.hi ? ' hi' : ''), html: esc(g.label), iconSize: null }) }).bindPopup(g.popup)
   }
   const show = (k) => {
+    city = k
     for (const x in layers) map.removeLayer(layers[x])
     layers[k] ||= L.featureGroup(G[k].map(pin(k)))
     map.fitBounds(layers[k].addTo(map).getBounds(), { padding: [12, 12] })
+    if (m3) m3.jumpTo({ center: layers[k].getBounds().getCenter(), zoom: 17 })
     for (const b of document.querySelectorAll('.seg [data-m]')) b.classList.toggle('on', b.dataset.m === k)
   }
   document.querySelectorAll('.seg [data-m]').forEach((b) => b.addEventListener('click', () => show(b.dataset.m)))
@@ -92,13 +102,58 @@ function initMap() {
       const ll = [p.coords.latitude, p.coords.longitude]
       if (me) me.setLatLng(ll)
       else me = L.circleMarker(ll, { radius: 9, color: '#fff', weight: 3, fillColor: '#1a73e8', fillOpacity: 1 }).bindPopup('You are here').addTo(map)
-      map.setView(ll, 18); msg('')
+      map.setView(ll, 18)
+      if (m3) {
+        me3 ||= new maplibregl.Marker({ element: Object.assign(document.createElement('div'), { className: 'me' }) }).setPopup(new maplibregl.Popup({ offset: 12 }).setText('You are here')).addTo(m3)
+        me3.setLngLat([ll[1], ll[0]]); m3.flyTo({ center: [ll[1], ll[0]], zoom: 18 })
+      }
+      msg('')
     }, (e) => msg(e.code === 1 ? 'Location is switched off for this site. Allow it in Settings › Privacy › Location Services › Safari, then try again.' : 'Could not find your location. Try again in a minute, near a door or window.'),
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 30000 })
   })
   const far = () => el.classList.toggle('far', map.getZoom() < 17)  // overview: numbered pins would pile up, show dots
   map.on('zoomend', far); far()
   new ResizeObserver(() => map.invalidateSize()).observe(el)  // opened / hidden by search: re-measure
+
+  // 3D view (MapLibre + OpenFreeMap buildings): needs data, so it falls back to the flat map when tiles don't come
+  const el3 = $('gmap3'), b3 = $('to3d')
+  const flat = (why) => {
+    if (m3) { m3.remove(); m3 = me3 = null }
+    el3.classList.add('hidden'); el.classList.remove('hidden'); $('att3').classList.add('hidden'); b3.classList.remove('on')
+    msg(why || ''); map.invalidateSize()
+  }
+  const load = (tag, attrs) => new Promise((ok, no) => document.head.appendChild(Object.assign(document.createElement(tag), attrs, { onload: ok, onerror: no })))
+  const libs = () => window.maplibregl ? Promise.resolve() : Promise.all([
+    load('link', { rel: 'stylesheet', href: 'vendor/maplibre/maplibre-gl.css' }), load('script', { src: 'vendor/maplibre/maplibre-gl.js' })])
+  const NODATA = '3D needs data. Switched back to the flat map.'
+  b3.addEventListener('click', async () => {
+    if (m3) return flat()
+    if (b3.classList.contains('on')) return  // still loading
+    if (!navigator.onLine) return msg(NODATA)
+    msg('Loading 3D…'); b3.classList.add('on')
+    try { await libs() } catch { return flat(NODATA) }
+    el.classList.add('hidden'); el3.classList.remove('hidden'); $('att3').classList.remove('hidden')
+    const m = m3 = new maplibregl.Map({ container: el3, style: 'https://tiles.openfreemap.org/styles/liberty', center: layers[city].getBounds().getCenter(), zoom: 17,
+      pitch: 60, maxPitch: 75, attributionControl: false })
+    let ready = false
+    const fail = () => { if (!ready && m3 === m) flat(NODATA) }
+    const timer = setTimeout(fail, 8000)
+    m.on('error', fail)
+    m.on('load', () => {
+      ready = true; clearTimeout(timer); msg('Two fingers: twist to turn, slide up or down to tilt.')
+      if (m.getLayer('building-3d')) m.removeLayer('building-3d')  // replaced by ours: sand colour, taller = lighter
+      m.addLayer({ id: 'buildings-3d', type: 'fill-extrusion', source: 'openmaptiles', 'source-layer': 'building', minzoom: 14, filter: ['!', ['has', 'hide_3d']],
+        paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'render_height'], 0, '#d8cdb8', 60, '#efe6d2'],
+          'fill-extrusion-height': ['get', 'render_height'], 'fill-extrusion-base': ['get', 'render_min_height'], 'fill-extrusion-opacity': 0.9 } })
+    })
+    for (const k of ['haram', 'nabawi']) for (const row of G[k]) {
+      const g = gateInfo(k, row)
+      new maplibregl.Marker({ element: pinEl(g) }).setLngLat([g.lon, g.lat]).setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(g.popup)).addTo(m)
+    }
+    m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
+    const far3 = () => el3.classList.toggle('far', m.getZoom() < 17)
+    m.on('zoomend', far3); far3()
+  })
 }
 
 function render() {
