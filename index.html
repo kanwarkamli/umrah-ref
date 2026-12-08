@@ -54,7 +54,8 @@
   td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
   .note { font-size: 13px; color: var(--muted); }
   .hidden { display: none !important; }
-  .today-card { background: var(--brand-2); color: #fff; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+  .totop { position: fixed; right: 14px; bottom: calc(14px + env(safe-area-inset-bottom)); z-index: 6; font: inherit; font-size: 15px; font-weight: 600; padding: 10px 14px; border: 0; border-radius: 999px; background: var(--brand); color: #fff; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .today-card {background: var(--brand-2); color: #fff; border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
   .today-card .k { font-size: 13px; color: #cfe5df; font-weight: 600; letter-spacing: .02em; }
   .today-card b { font-size: 18px; }
   .today-card ul { margin: 6px 0 0; padding-left: 20px; font-size: 15px; }
@@ -83,6 +84,7 @@
 <main id="main"></main>
 <footer id="foot"></footer>
 <div id="off" class="offline hidden">Offline · still works</div>
+<button id="top" class="totop hidden" type="button" aria-label="Back to top">↑ Top</button>
 <script src="lock.js"></script>
 </body>
 </html>

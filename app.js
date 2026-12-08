@@ -83,4 +83,8 @@ render()
 $('q').addEventListener('input', search)
 const net = () => $('off').classList.toggle('hidden', navigator.onLine)
 addEventListener('online', net); addEventListener('offline', net); net()
+// back to top: shows once she has scrolled about a screen down
+const toTop = () => $('top').classList.toggle('hidden', scrollY < innerHeight)
+addEventListener('scroll', toTop, { passive: true }); toTop()
+$('top').addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }))
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {})

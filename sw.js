@@ -1,6 +1,6 @@
 // Offline: keep the whole site on the phone after the first visit (patchy data in the Haram).
 // Bump VERSION on every upload so phones fetch the new content.
-const VERSION = 'umrah-v5'
+const VERSION = 'umrah-v6'
 const FILES = ['./', 'index.html', 'lock.js', 'app.js', 'data.enc', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png']
 
 self.addEventListener('install', (e) => {
