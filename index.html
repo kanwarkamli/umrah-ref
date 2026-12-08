@@ -75,8 +75,9 @@
   .seg #locate { margin-left: auto; }
   .map { height: 60vh; min-height: 320px; border-radius: 12px; border: 1px solid var(--line); background: #e9e5dc; isolation: isolate; }  /* isolate: Leaflet's z-indexes stay under the sticky search bar */
   .gate { margin: -13px 0 0 -13px; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px; background: var(--brand); color: #fff; border: 2px solid #fff; font: 700 12px/22px -apple-system, sans-serif; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.4); white-space: nowrap; }
-  .far .gate:not(.hi) { margin: -6px 0 0 -6px; min-width: 12px; height: 12px; padding: 0; font-size: 0; border-width: 1.5px; }
+  .far .gate:not(.hi):not(.hotel) { margin: -6px 0 0 -6px; min-width: 12px; height: 12px; padding: 0; font-size: 0; border-width: 1.5px; }
   .gate.hi { background: var(--gold); z-index: 1000 !important; }
+  .gate.hotel { background: #b3402e; font-size: 14px; z-index: 1001 !important; }
   .leaflet-popup-content, .maplibregl-popup-content { font-size: 15px; line-height: 1.5; }
   #gmap3 .gate { margin: 0; }  /* MapLibre centres markers itself */
   .me { width: 20px; height: 20px; border-radius: 50%; background: #1a73e8; border: 3px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); }

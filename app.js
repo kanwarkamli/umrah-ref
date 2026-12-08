@@ -58,7 +58,7 @@ function mapHtml() {
     <p id="att3" class="note hidden">3D map: <a href="https://openfreemap.org" target="_blank" rel="noopener">© OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>
     <p id="mapoff" class="note hidden">Map background needs data; gates and your location still work.</p>
     <p id="mapmsg" class="note" role="status"></p>
-    <p class="note">Zoom in to see gate numbers. Tap a pin for the gate name and <b>Walk here</b> (Google Maps). <b style="color:var(--gold)">Gold pins</b>: Gates 1 and 91, the women's iktikaf spot tip (go to the lower level).${G.nabawi.length < 10 ? ` Madinah: OpenStreetMap has only ${G.nabawi.length} numbered door${G.nabawi.length === 1 ? '' : 's'} mapped so far; the door numbers are signed on every door.` : ''}</p>
+    <p class="note">Zoom in to see gate numbers. Tap a pin for the gate name and <b>Walk here</b> (Google Maps). <b style="color:var(--gold)">Gold pins</b>: Gates 1 and 91, the women's iktikaf spot tip (go to the lower level). <b style="color:#b3402e">🏨 Red pin</b>: your hotel.${G.nabawi.length < 10 ? ` Madinah: OpenStreetMap has only ${G.nabawi.length} numbered door${G.nabawi.length === 1 ? '' : 's'} mapped so far; the door numbers are signed on every door.` : ''}</p>
     <p class="note">Gate data from OpenStreetMap (${esc(G.haramDate || '')}${G.nabawiDate ? ', Madinah ' + esc(G.nabawiDate) : ''}); positions may be outdated. Follow the signs and the mutawwif.</p></div></details>`
 }
 
@@ -70,7 +70,12 @@ function gateInfo(k, [lat, lon, label, name, level]) {
     (hi ? '<br>⭐ Women\'s iktikaf spot tip: enter here, go down to the lower level.' : '') +
     `<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking" target="_blank" rel="noopener">Walk here</a>` }
 }
-const pinEl = (g) => Object.assign(document.createElement('div'), { className: 'gate' + (g.hi ? ' hi' : ''), textContent: g.label, title: g.title })
+// her hotels (from trip.js, so they stay encrypted): a red 🏨 pin that never shrinks to a dot
+const hotelInfo = ([lat, lon, name, note]) => ({ lat, lon, label: '🏨', hotel: true, title: 'Hotel: ' + name,
+  popup: `<b>🏨 ${esc(name)}</b><br>${note}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking" target="_blank" rel="noopener">Walk here</a>` })
+const hotels = (k) => ((window.TRIP && window.TRIP.hotels && window.TRIP.hotels[k]) || []).map(hotelInfo)
+const cls = (g) => 'gate' + (g.hi ? ' hi' : '') + (g.hotel ? ' hotel' : '')
+const pinEl = (g) => Object.assign(document.createElement('div'), { className: cls(g), textContent: g.label, title: g.title })
 
 function initMap() {
   const G = window.GATES, el = $('gmap')
@@ -79,14 +84,11 @@ function initMap() {
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map)
   const layers = {}
   let city = 'haram', m3 = null, me3 = null
-  const pin = (k) => (row) => {
-    const g = gateInfo(k, row)
-    return L.marker([g.lat, g.lon], { title: g.title, icon: L.divIcon({ className: 'gate' + (g.hi ? ' hi' : ''), html: esc(g.label), iconSize: null }) }).bindPopup(g.popup)
-  }
+  const pin = (g) => L.marker([g.lat, g.lon], { title: g.title, zIndexOffset: g.hotel ? 2000 : 0, icon: L.divIcon({ className: cls(g), html: esc(g.label), iconSize: null }) }).bindPopup(g.popup)
   const show = (k) => {
     city = k
     for (const x in layers) map.removeLayer(layers[x])
-    layers[k] ||= L.featureGroup(G[k].map(pin(k)))
+    layers[k] ||= L.featureGroup([...G[k].map((row) => gateInfo(k, row)), ...hotels(k)].map(pin))
     map.fitBounds(layers[k].addTo(map).getBounds(), { padding: [12, 12] })
     if (m3) m3.jumpTo({ center: layers[k].getBounds().getCenter(), zoom: 17 })
     for (const b of document.querySelectorAll('.seg [data-m]')) b.classList.toggle('on', b.dataset.m === k)
@@ -146,8 +148,7 @@ function initMap() {
         paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'render_height'], 0, '#d8cdb8', 60, '#efe6d2'],
           'fill-extrusion-height': ['get', 'render_height'], 'fill-extrusion-base': ['get', 'render_min_height'], 'fill-extrusion-opacity': 0.9 } })
     })
-    for (const k of ['haram', 'nabawi']) for (const row of G[k]) {
-      const g = gateInfo(k, row)
+    for (const k of ['haram', 'nabawi']) for (const g of [...G[k].map((row) => gateInfo(k, row)), ...hotels(k)]) {
       new maplibregl.Marker({ element: pinEl(g) }).setLngLat([g.lon, g.lat]).setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(g.popup)).addTo(m)
     }
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
