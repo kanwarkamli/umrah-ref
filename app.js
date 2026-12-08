@@ -31,9 +31,27 @@ function tripHtml(trip) {
       trip.practical.map(([k, v]) => `<tr><th style="width:34%">${k}</th><td>${v}</td></tr>`).join('') + '</table>' : '')
 }
 
+// Her trip at a glance, by the phone's own date: a countdown before, "Day N of 12" with today's plan (and tomorrow's
+// first line) during, a welcome home after.
+function todayHtml(trip, now = new Date()) {
+  const ymd = (d) => d.toLocaleDateString('en-CA')
+  const days = trip.days, first = days[0].date, last = days[days.length - 1].date, today = ymd(now)
+  const card = (inner) => `<section class="today-card">${inner}</section>`
+  const list = (notes) => notes.length ? `<ul>${notes.map((x) => `<li>${x}</li>`).join('')}</ul>` : '<p class="note">No group programme today.</p>'
+  if (today < first) {
+    const n = Math.round((new Date(first + 'T00:00') - new Date(today + 'T00:00')) / 864e5)
+    return card(`<div class="k">${n === 1 ? 'Tomorrow' : `${n} days to go`} · ${days[0].label}</div><b>${days[0].title}</b>${list(days[0].notes)}`)
+  }
+  if (today > last) return card('<div class="k">Welcome home</div><b>Umrah mabrurah, in sha Allah.</b>')
+  const i = days.findIndex((d) => d.date === today)
+  const d = days[i], nx = days[i + 1]
+  return card(`<div class="k">Day ${i + 1} of ${days.length} · ${d.city}</div><b>${d.title}</b>${list(d.notes)}` +
+    (nx ? `<p class="note">Tomorrow: <b>${nx.title}</b>${nx.notes[0] ? ' · ' + nx.notes[0] : ''}</p>` : ''))
+}
+
 function render() {
   const C = window.CONTENT
-  let h = '<nav class="quick">' + C.quick.map((q) => `<a href="#${q.href}"><span class="em">${q.em}</span><b>${esc(q.title)}</b><span>${esc(q.sub)}</span></a>`).join('') + '</nav>'
+  let h = (window.TRIP ? todayHtml(window.TRIP) : '') + '<nav class="quick">' + C.quick.map((q) => `<a href="#${q.href}"><span class="em">${q.em}</span><b>${esc(q.title)}</b><span>${esc(q.sub)}</span></a>`).join('') + '</nav>'
   for (const s of C.sections) {
     h += `<section id="${s.id}" class="sec"><h2>${esc(s.title)}</h2>`
     h += s.trip ? `<details open data-text="trip schedule itinerary"><summary><span>Schedule &amp; daily reminders</span></summary><div class="body">${tripHtml(s.trip)}${srcHtml(s.trip.src)}</div></details>` : ''
