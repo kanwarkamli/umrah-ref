@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d3e">
+<meta name="robots" content="noindex, nofollow">
+<title>Umrah for Women · Quick Reference</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  :root {
+    --bg: #f6f3ec; --card: #fffdf8; --ink: #1f2a2a; --muted: #6b7470; --line: #e6e0d3;
+    --brand: #0f3d3e; --brand-2: #1d6b63; --gold: #b38a3e; --ok: #2e7d4f; --no: #b3402e; --warn: #a86a12;
+    --soft: #efe9dc;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+  header { background: var(--brand); color: #f3efe4; padding: calc(18px + env(safe-area-inset-top)) 18px 16px; }
+  header h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -.01em; }
+  header p { margin: 4px 0 0; color: #c9d8d2; font-size: 14px; }
+  .search { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 10px 14px; border-bottom: 1px solid var(--line); }
+  .search input { width: 100%; font: inherit; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+  main { max-width: 760px; margin: 0 auto; padding: 14px 14px 80px; }
+  .quick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; }
+  .quick a { display: block; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px; min-height: 74px; }
+  .quick a b { display: block; font-size: 15px; }
+  .quick a span { font-size: 13px; color: var(--muted); }
+  .quick .em { font-size: 22px; float: right; }
+  h2 { font-size: 20px; margin: 26px 4px 10px; color: var(--brand); }
+  details { background: var(--card); border: 1px solid var(--line); border-radius: 14px; margin: 8px 0; overflow: hidden; }
+  summary { list-style: none; cursor: pointer; padding: 13px 14px; font-weight: 600; display: flex; gap: 10px; align-items: flex-start; }
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "›"; margin-left: auto; color: var(--muted); transition: transform .15s; font-size: 22px; line-height: 1; }
+  details[open] summary::after { transform: rotate(90deg); }
+  .body { padding: 0 14px 14px; }
+  .body p { margin: 8px 0; }
+  .body ul { margin: 6px 0; padding-left: 20px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; padding: 1px 8px; border-radius: 999px; margin-right: 6px; vertical-align: 1px; }
+  .tag.ok { background: #e3f1e8; color: var(--ok); } .tag.no { background: #f7e4df; color: var(--no); } .tag.warn { background: #f6ecd9; color: var(--warn); }
+  .src { font-size: 12px; color: var(--muted); margin-top: 8px; word-break: break-word; }
+  .src a { color: var(--brand-2); }
+  .ar { font-family: "Geeza Pro", "Noto Naskh Arabic", "Amiri", serif; font-size: 25px; line-height: 1.9; direction: rtl; text-align: right; background: var(--soft); padding: 10px 12px; border-radius: 10px; margin: 8px 0 4px; }
+  .rumi { font-style: italic; color: #34403d; }
+  .ask { border-left: 4px solid var(--gold); background: #fbf5e8; padding: 8px 10px; border-radius: 0 8px 8px 0; font-size: 15px; }
+  .day { display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+  .day:first-of-type { border-top: 0; }
+  .day .d { font-weight: 700; color: var(--brand); font-size: 15px; }
+  .day .d small { display: block; font-weight: 400; color: var(--muted); }
+  .day.today { background: #fff6df; margin: 0 -14px; padding: 10px 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td, th { padding: 6px 4px; border-bottom: 1px solid var(--line); text-align: left; }
+  .note { font-size: 13px; color: var(--muted); }
+  .hidden { display: none !important; }
+  .lock { max-width: 420px; margin: 30px auto; padding: 18px; background: var(--card); border: 1px solid var(--line); border-radius: 14px; display: grid; gap: 10px; }
+  .lock input { font: inherit; padding: 11px 14px; border: 1px solid var(--line); border-radius: 12px; }
+  .lock button { font: inherit; font-weight: 600; padding: 11px; border: 0; border-radius: 12px; background: var(--brand); color: #fff; }
+  .empty { text-align: center; color: var(--muted); padding: 30px 0; }
+  footer { max-width: 760px; margin: 0 auto; padding: 0 18px 40px; font-size: 13px; color: var(--muted); }
+  .offline { position: fixed; bottom: calc(12px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); background: var(--brand); color: #fff; font-size: 13px; padding: 6px 12px; border-radius: 999px; opacity: .92; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Umrah for Women</h1>
+  <p>Quick reference for women-specific rulings · Shafi'i school</p>
+</header>
+<form id="lock" class="lock hidden" autocomplete="off">
+  <label for="pw"><b>Enter the password</b><br><span class="note">Only needed once on this phone. After that it opens straight away, even offline.</span></label>
+  <input id="pw" name="pw" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="three words">
+  <button type="submit">Open</button>
+  <p id="lockmsg" class="note" role="status"></p>
+</form>
+<div class="search"><input id="q" type="search" placeholder="Search: period, ihram, hair, tawaf…" autocomplete="off" aria-label="Search"></div>
+<main id="main"></main>
+<footer id="foot"></footer>
+<div id="off" class="offline hidden">Offline · still works</div>
+<script src="lock.js"></script>
+</body>
+</html>
