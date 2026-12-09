@@ -53,13 +53,14 @@ function todayHtml(trip, now = new Date()) {
 function mapHtml() {
   const G = window.GATES || { haram: [], nabawi: [] }
   return `<details open data-text="map gates gate pintu door bab entrance location walk makkah madinah haram nabawi"><summary><span>Find a gate · Makkah / Madinah</span></summary><div class="body">
-    <div class="seg"><button type="button" data-m="haram" class="on">Makkah</button><button type="button" data-m="nabawi"${G.nabawi.length ? '' : ' disabled'}>Madinah</button><button type="button" id="to3d">3D</button><button type="button" id="locate">📍 Show me</button></div>
+    <div class="seg"><button type="button" data-m="haram" class="on">Makkah</button><button type="button" data-m="nabawi">Madinah</button><button type="button" id="zi" class="on" aria-pressed="true">Ziarah</button><button type="button" id="to3d">3D</button><button type="button" id="locate">📍 Show me</button></div>
     <div id="gmap" class="map"></div><div id="gmap3" class="map hidden"></div>
     <p id="att3" class="note hidden">3D map: <a href="https://openfreemap.org" target="_blank" rel="noopener">© OpenFreeMap</a> <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">© OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></p>
     <p id="mapoff" class="note hidden">Map background needs data; gates and your location still work.</p>
     <p id="mapmsg" class="note" role="status"></p>
+    <p id="zileg" class="note"><b style="color:var(--zi)">● Green</b>: ziarah site, still there today. <b style="color:var(--zia)">● Orange</b>: approximate, the original is gone; the pin is today's site. Tap a pin for the story and directions.</p>
     <p class="note">Zoom in to see gate numbers. Tap a pin for the gate name and <b>Walk here</b> (Google Maps). <b style="color:var(--gold)">Gold pins</b>: Gates 1 and 91, the women's iktikaf spot tip (go to the lower level). <b style="color:#b3402e">🏨 Red pin</b>: your hotel.${G.nabawi.length < 10 ? ` Madinah: OpenStreetMap has only ${G.nabawi.length} numbered door${G.nabawi.length === 1 ? '' : 's'} mapped so far; the door numbers are signed on every door.` : ''}</p>
-    <p class="note">Gate data from OpenStreetMap (${esc(G.haramDate || '')}${G.nabawiDate ? ', Madinah ' + esc(G.nabawiDate) : ''}); positions may be outdated. Follow the signs and the mutawwif.</p></div></details>`
+    <p class="note">Gate and ziarah data from OpenStreetMap (${esc(G.haramDate || '')}${G.nabawiDate ? ', Madinah ' + esc(G.nabawiDate) : ''}${window.ZIARAH ? ', ziarah ' + esc(ZIARAH.date) : ''}); positions may be outdated. Follow the signs and the mutawwif.</p></div></details>`
 }
 
 // one gate's pin text, title and popup; shared by the flat and the 3D map
@@ -74,7 +75,17 @@ function gateInfo(k, [lat, lon, label, name, level]) {
 const hotelInfo = ([lat, lon, name, note]) => ({ lat, lon, label: '🏨', hotel: true, title: 'Hotel: ' + name,
   popup: `<b>🏨 ${esc(name)}</b><br>${note}<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=walking" target="_blank" rel="noopener">Walk here</a>` })
 const hotels = (k) => ((window.TRIP && window.TRIP.hotels && window.TRIP.hotels[k]) || []).map(hotelInfo)
-const cls = (g) => 'gate' + (g.hi ? ' hi' : '') + (g.hotel ? ' hotel' : '')
+// ziarah sites (ziarah.js, public OSM data); the day she visits comes from trip.js, so it stays encrypted
+function ziInfo(k, [lat, lon, key, en, ms, status, desc, url, why]) {
+  const day = window.TRIP && TRIP.ziarah && TRIP.ziarah[key], g0 = (window.GATES[k] || [])[0]
+  const near = g0 && Math.hypot((g0[0] - lat) * 111, (g0[1] - lon) * 104) < 2  // km: walkable from the mosque
+  return { lat, lon, label: '', zi: status, near, title: en, popup: `<b>${esc(en)}</b>${ms !== en ? `<br><span class="note">${esc(ms)}</span>` : ''}<br>${esc(desc)}` +
+    (why ? `<br><span class="note">🟠 Approximate: the original is gone. ${srcHtml([why]).replace(/^<div class="src">Source: |<\/div>$/g, '')}</span>` : '') +
+    (day ? `<br><b>On your trip: ${esc(day)}</b>` : '') +
+    `<br><a href="https://www.google.com/maps/dir/?api=1&destination=${lat},${lon}&travelmode=${near ? 'walking' : 'driving'}" target="_blank" rel="noopener">${near ? 'Walk' : 'Drive'} here</a> · <a class="note" href="${esc(url)}" target="_blank" rel="noopener">map source</a>` }
+}
+const zis = (k) => ((window.ZIARAH && ZIARAH[k]) || []).map((row) => ziInfo(k, row))
+const cls = (g) => 'gate' + (g.hi ? ' hi' : '') + (g.hotel ? ' hotel' : '') + (g.zi ? ' zi' + (g.zi === 'approx' ? ' approx' : '') : '')
 const pinEl = (g) => Object.assign(document.createElement('div'), { className: cls(g), textContent: g.label, title: g.title })
 
 function initMap() {
@@ -82,18 +93,29 @@ function initMap() {
   if (!el || !window.L || !G) return
   const map = L.map(el)
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' }).addTo(map)
-  const layers = {}
-  let city = 'haram', m3 = null, me3 = null
+  const layers = {}, zl = {}, zi3 = []
+  let city = 'haram', m3 = null, me3 = null, zOn = true
   const pin = (g) => L.marker([g.lat, g.lon], { title: g.title, zIndexOffset: g.hotel ? 2000 : 0, icon: L.divIcon({ className: cls(g), html: esc(g.label), iconSize: null }) }).bindPopup(g.popup)
   const show = (k) => {
     city = k
-    for (const x in layers) map.removeLayer(layers[x])
+    for (const x in layers) { map.removeLayer(layers[x]); map.removeLayer(zl[x]) }
     layers[k] ||= L.featureGroup([...G[k].map((row) => gateInfo(k, row)), ...hotels(k)].map(pin))
-    map.fitBounds(layers[k].addTo(map).getBounds(), { padding: [12, 12] })
+    zl[k] ||= L.featureGroup(zis(k).map(pin))
+    layers[k].addTo(map); if (zOn) zl[k].addTo(map)
+    // fit the mosque plus the sites within walking distance; the far ones (Quba', Uhud, Arafah…) are a zoom-out away
+    const b = layers[k].getBounds()
+    if (zOn) for (const z of zis(k)) if (z.near) b.extend([z.lat, z.lon])
+    map.fitBounds(b, { padding: [12, 12] })
     if (m3) m3.jumpTo({ center: layers[k].getBounds().getCenter(), zoom: 17 })
     for (const b of document.querySelectorAll('.seg [data-m]')) b.classList.toggle('on', b.dataset.m === k)
   }
   document.querySelectorAll('.seg [data-m]').forEach((b) => b.addEventListener('click', () => show(b.dataset.m)))
+  $('zi').addEventListener('click', () => {
+    zOn = !zOn
+    $('zi').classList.toggle('on', zOn); $('zi').setAttribute('aria-pressed', zOn); $('zileg').classList.toggle('hidden', !zOn)
+    if (zOn) zl[city].addTo(map); else map.removeLayer(zl[city])
+    for (const e of zi3) e.style.display = zOn ? '' : 'none'
+  })
   show('haram')
   const msg = (t) => { $('mapmsg').textContent = t }
   let me
@@ -148,8 +170,11 @@ function initMap() {
         paint: { 'fill-extrusion-color': ['interpolate', ['linear'], ['get', 'render_height'], 0, '#d8cdb8', 60, '#efe6d2'],
           'fill-extrusion-height': ['get', 'render_height'], 'fill-extrusion-base': ['get', 'render_min_height'], 'fill-extrusion-opacity': 0.9 } })
     })
-    for (const k of ['haram', 'nabawi']) for (const g of [...G[k].map((row) => gateInfo(k, row)), ...hotels(k)]) {
-      new maplibregl.Marker({ element: pinEl(g) }).setLngLat([g.lon, g.lat]).setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(g.popup)).addTo(m)
+    zi3.length = 0
+    for (const k of ['haram', 'nabawi']) for (const g of [...G[k].map((row) => gateInfo(k, row)), ...hotels(k), ...zis(k)]) {
+      const e = pinEl(g)
+      if (g.zi) { zi3.push(e); if (!zOn) e.style.display = 'none' }
+      new maplibregl.Marker({ element: e }).setLngLat([g.lon, g.lat]).setPopup(new maplibregl.Popup({ offset: 14 }).setHTML(g.popup)).addTo(m)
     }
     m.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right')
     const far3 = () => el3.classList.toggle('far', m.getZoom() < 17)

@@ -1,7 +1,7 @@
 // Offline: keep the whole site on the phone after the first visit (patchy data in the Haram).
 // Bump VERSION on every upload so phones fetch the new content.
-const VERSION = 'umrah-v11'
-const FILES = ['./', 'index.html', 'lock.js', 'app.js', 'data.enc', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png', 'gates.js',
+const VERSION = 'umrah-v12'
+const FILES = ['./', 'index.html', 'lock.js', 'app.js', 'data.enc', 'manifest.webmanifest', 'icon.svg', 'icon-180.png', 'icon-512.png', 'gates.js', 'ziarah.js',
   'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'vendor/leaflet/images/marker-icon.png', 'vendor/leaflet/images/marker-icon-2x.png',
   'vendor/leaflet/images/marker-shadow.png', 'vendor/leaflet/images/layers.png', 'vendor/leaflet/images/layers-2x.png',
   'vendor/maplibre/maplibre-gl.js', 'vendor/maplibre/maplibre-gl.css']  // MapLibre loads only when 3D is tapped; cached here so it works after a first visit

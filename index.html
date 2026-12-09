@@ -14,7 +14,7 @@
   :root {
     --bg: #f6f3ec; --card: #fffdf8; --ink: #1f2a2a; --muted: #6b7470; --line: #e6e0d3;
     --brand: #0f3d3e; --brand-2: #1d6b63; --gold: #b38a3e; --ok: #2e7d4f; --no: #b3402e; --warn: #a86a12;
-    --soft: #efe9dc;
+    --soft: #efe9dc; --zi: #1f9d55; --zia: #e07b00;
   }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
@@ -75,8 +75,10 @@
   .seg #locate { margin-left: auto; }
   .map { height: 60vh; min-height: 320px; border-radius: 12px; border: 1px solid var(--line); background: #e9e5dc; isolation: isolate; }  /* isolate: Leaflet's z-indexes stay under the sticky search bar */
   .gate { margin: -13px 0 0 -13px; min-width: 26px; height: 26px; padding: 0 4px; border-radius: 13px; background: var(--brand); color: #fff; border: 2px solid #fff; font: 700 12px/22px -apple-system, sans-serif; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,.4); white-space: nowrap; }
-  .far .gate:not(.hi):not(.hotel) { margin: -6px 0 0 -6px; min-width: 12px; height: 12px; padding: 0; font-size: 0; border-width: 1.5px; }
+  .far .gate:not(.hi):not(.hotel):not(.zi) { margin: -6px 0 0 -6px; min-width: 12px; height: 12px; padding: 0; font-size: 0; border-width: 1.5px; }
   .gate.hi { background: var(--gold); z-index: 1000 !important; }
+  .gate.zi { margin: -10px 0 0 -10px; min-width: 20px; height: 20px; padding: 0; background: var(--zi); z-index: 900 !important; }
+  .gate.zi.approx { background: var(--zia); }
   .gate.hotel { background: #b3402e; font-size: 14px; z-index: 1001 !important; }
   .leaflet-popup-content, .maplibregl-popup-content { font-size: 15px; line-height: 1.5; }
   #gmap3 .gate { margin: 0; }  /* MapLibre centres markers itself */
@@ -101,6 +103,7 @@
 <button id="top" class="totop hidden" type="button" aria-label="Back to top">↑ Top</button>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="gates.js"></script>
+<script src="ziarah.js"></script>
 <script src="lock.js"></script>
 </body>
 </html>
